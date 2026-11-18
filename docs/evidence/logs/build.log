@@ -1,0 +1,17 @@
+$ node -v && npm -v
+v24.22.3
+11.19.1
+$ npm run build
+
+> bug-desk-client@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 501 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.43 kB │ gzip:   0.30 kB
+dist/assets/index-CJ9tBedp.js  467.70 kB │ gzip: 146.97 kB
+
+✓ built in 494ms

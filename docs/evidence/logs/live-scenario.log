@@ -1,0 +1,27 @@
+Живой сценарий Bug Desk — 2026-11-18, реальный API + SQLite, без подмены ответов.
+
+Окружение
+  node -v                       -> v24.22.3 (API и Vite)
+  API                           DB_PATH=<временный каталог>/bug-desk.sqlite node server/index.mjs
+                                -> "Bug Desk API: http://127.0.0.1:3001" (без ExperimentalWarning)
+  Фронтенд                      npm run dev -> VITE v8.3.8 ready, http://127.0.0.1:5173/
+  Браузер                       Chromium через Playwright MCP, 1280x800, затем 360x780
+
+Проверка до сценария
+  curl http://127.0.0.1:3001/api/tickets   -> {"tickets":[]}
+  curl http://127.0.0.1:5173/api/tickets   -> {"tickets":[]}   (через Vite proxy)
+
+Шаги (скриншоты в docs/evidence/live/)
+  01-empty-queue.png       Пустая очередь: «Баг-репортов пока нет»
+  02-form-filled.png       Диалог заполнен: название, описание, приоритет «Высокий»
+  03-created-bug-id.png    Диалог закрыт, статус «Баг-репорт BUG-1 создан и добавлен в очередь.», BUG-1 первым
+  04-after-reload.png      После page.reload(): BUG-1 в очереди, записей: 1
+  05-after-reload-360.png  То же на 360 px, document.scrollWidth = 360 (нет горизонтального скролла)
+
+Запросы к /api/tickets, зафиксированные в браузере
+  GET 200  ->  POST 201  ->  GET 200 (после обновления)
+
+Содержимое SQLite после сценария (чтение файла через node:sqlite, readOnly)
+  [{"id":1,"title":"Фильтр периода сбрасывается после обновления",
+    "description":"Открыть отчёт, выбрать период «Неделя», нажать F5 — фильтр возвращается к «Месяц».",
+    "priority":"high","created_at":"2026-11-18T19:09:47.551Z"}]
