@@ -3,6 +3,9 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import FormLabel from '@mui/material/FormLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -151,85 +154,82 @@ export function CreateTicketDialog({ open, onClose, onCreated }: Props) {
       onClose={handleClose} // Escape и клик по фону игнорируются во время запроса
       slotProps={{
         transition: {
-          // autoFocus у поля перебивает focus trap диалога, поэтому фокус ставим после анимации открытия.
-          onEntered: () => refs.title.current?.focus(),
+          onEntered: () => {
+            const title = refs.title.current;
+            if (title && !inFlight.current && !focusRequest && !title.form?.contains(document.activeElement)) {
+              title.focus();
+            }
+          },
           onExited: resetForm,
         },
       }}
       aria-labelledby="dialog-title"
-      aria-describedby="dialog-description"
     >
-      <Stack component="form" noValidate onSubmit={handleSubmit} spacing={2} sx={{ p: { xs: 2.25, sm: 3 } }}>
-        <Box>
-          <Typography variant="h2" id="dialog-title">
-            Новый баг-репорт
-          </Typography>
-          <Typography id="dialog-description" sx={{ mt: 0.5, color: 'text.secondary' }}>
-            Опишите проблему и укажите её приоритет.
-          </Typography>
-        </Box>
+      <Box component="form" noValidate onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <DialogTitle id="dialog-title">Новый баг-репорт</DialogTitle>
+        <DialogContent>
+          <Stack spacing={0.5}>
+            {/* Подпись над полем, как в прототипе: <label for> даёт полю доступное имя. */}
+            <FieldLabel htmlFor="title" required>
+              Название
+            </FieldLabel>
+            <TextField
+              {...fieldProps('title')}
+              required
+              value={draft.title}
+              onChange={(e) => update('title', e.target.value)}
+              placeholder="Например, фильтр сбрасывается после обновления"
+              inputRef={refs.title}
+              slotProps={{ htmlInput: { maxLength: 100 } }}
+            />
+            <FieldLabel htmlFor="description" required>
+              Описание
+            </FieldLabel>
+            <TextField
+              {...fieldProps('description')}
+              required
+              multiline
+              minRows={3}
+              value={draft.description}
+              onChange={(e) => update('description', e.target.value)}
+              placeholder="Шаги воспроизведения и фактический результат"
+              inputRef={refs.description}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+            />
+            <FieldLabel htmlFor="priority">Приоритет</FieldLabel>
+            <TextField
+              {...fieldProps('priority')}
+              select
+              value={draft.priority}
+              onChange={(e) => update('priority', e.target.value as Priority)}
+              inputRef={refs.priority}
+              slotProps={{ select: { native: true } }}
+            >
+              {PRIORITIES.map((value) => (
+                <option key={value} value={value}>
+                  {theme.palette.priority[value].label}
+                </option>
+              ))}
+            </TextField>
+          </Stack>
 
-        <Stack spacing={0.5}>
-          {/* Подпись над полем, как в прототипе: <label for> даёт полю доступное имя. */}
-          <FieldLabel htmlFor="title" required>
-            Название
-          </FieldLabel>
-          <TextField
-            {...fieldProps('title')}
-            required
-            value={draft.title}
-            onChange={(e) => update('title', e.target.value)}
-            placeholder="Например, фильтр сбрасывается после обновления"
-            inputRef={refs.title}
-            slotProps={{ htmlInput: { maxLength: 100 } }}
-          />
-          <FieldLabel htmlFor="description" required>
-            Описание
-          </FieldLabel>
-          <TextField
-            {...fieldProps('description')}
-            required
-            multiline
-            minRows={3}
-            value={draft.description}
-            onChange={(e) => update('description', e.target.value)}
-            placeholder="Шаги воспроизведения и фактический результат"
-            inputRef={refs.description}
-            slotProps={{ htmlInput: { maxLength: 500 } }}
-          />
-          <FieldLabel htmlFor="priority">Приоритет</FieldLabel>
-          <TextField
-            {...fieldProps('priority')}
-            select
-            value={draft.priority}
-            onChange={(e) => update('priority', e.target.value as Priority)}
-            inputRef={refs.priority}
-            slotProps={{ select: { native: true } }}
-          >
-            {PRIORITIES.map((value) => (
-              <option key={value} value={value}>
-                {theme.palette.priority[value].label}
-              </option>
-            ))}
-          </TextField>
-        </Stack>
+          {serverError && <Alert severity="error" sx={{ mt: 1 }}>{serverError}</Alert>}
+          {pending && (
+            <Typography role="status" sx={{ color: 'text.secondary' }}>
+              Создаём баг-репорт…
+            </Typography>
+          )}
 
-        {serverError && <Alert severity="error">{serverError}</Alert>}
-        {pending && (
-          <Typography role="status" sx={{ color: 'text.secondary' }}>
-            Создаём баг-репорт…
-          </Typography>
-        )}
-
-        <Stack direction="row" spacing={1} useFlexGap sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        </DialogContent>
+        <DialogActions>
           <Button variant="outlined" onClick={handleClose} disabled={pending}>
             Отмена
           </Button>
           <Button variant="contained" type="submit" disabled={pending} ref={refs.submit}>
             {pending ? 'Отправляем…' : failed ? 'Повторить' : 'Создать'}
           </Button>
-        </Stack>
-      </Stack>
+        </DialogActions>
+      </Box>
     </Dialog>
   );
 }

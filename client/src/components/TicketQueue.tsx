@@ -1,9 +1,13 @@
+import { useState } from 'react';
+import { QueueControls, filterTickets, initialFilters, type Filters } from './QueueControls';
+import { TicketDetails } from './TicketDetails';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Paper from '@mui/material/Paper';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { formatTicketId, type Ticket } from '../api';
@@ -16,40 +20,23 @@ export type QueueState =
 interface Props {
   state: QueueState;
   onRetry: () => void;
+  filters: Filters;
+  onChange: (filters: Filters) => void;
 }
 
-const rowPadding = { px: { xs: 1.75, sm: 2.75 } };
-
-export function TicketQueue({ state, onRetry }: Props) {
+export function TicketQueue(props: Props) {
   return (
-    <Paper
-      component="section"
-      variant="outlined"
-      aria-labelledby="queue-title"
-      aria-busy={state.status === 'loading'}
-      sx={{ borderRadius: '14px', overflow: 'hidden' }}
-    >
-      <Box sx={{ ...rowPadding, py: 2.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-        <Typography variant="h2" id="queue-title">
-          Баг-репорты
-        </Typography>
-        {state.status === 'ready' && (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {state.tickets.length}
-          </Typography>
-        )}
-      </Box>
-      <QueueBody state={state} onRetry={onRetry} />
-    </Paper>
+    <Box aria-busy={props.state.status === 'loading'}>
+      <QueueBody {...props} />
+    </Box>
   );
 }
 
-function QueueBody({ state, onRetry }: Props) {
-  const divider = { borderTop: 1, borderColor: 'bugDesk.lineSoft' } as const;
-
+function QueueBody({ state, onRetry, filters, onChange }: Props) {
+  const [selected, setSelected] = useState<Ticket | null>(null);
   if (state.status === 'loading') {
     return (
-      <Box role="status" sx={{ ...divider, ...rowPadding, py: 4.75, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, color: 'text.secondary' }}>
+      <Box role="status" sx={{ p: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, color: 'text.secondary' }}>
         <CircularProgress size={20} aria-hidden="true" />
         <Typography>Загружаем очередь…</Typography>
       </Box>
@@ -58,102 +45,68 @@ function QueueBody({ state, onRetry }: Props) {
 
   if (state.status === 'error') {
     return (
-      <Box sx={{ ...divider, ...rowPadding, py: 2.25 }}>
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={onRetry} sx={{ minHeight: 36 }}>
-              Повторить
-            </Button>
-          }
-        >
-          Не удалось загрузить очередь. {state.message}
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
+        <Alert severity="error">
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>Не удалось загрузить очередь.</Typography>
+          <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{state.message}</Typography>
+          <Button color="inherit" size="small" onClick={onRetry} sx={{ mt: 1 }}>Повторить</Button>
         </Alert>
       </Box>
     );
   }
 
-  if (state.tickets.length === 0) {
-    return (
-      <Box sx={{ ...divider, ...rowPadding, py: 4.75, textAlign: 'center' }}>
-        <Typography component="p" sx={{ fontWeight: 700 }}>
-          Баг-репортов пока нет
-        </Typography>
-        <Typography sx={{ mt: 0.5, color: 'text.secondary' }}>
-          Создайте первый баг-репорт, чтобы он появился в очереди.
-        </Typography>
-      </Box>
-    );
-  }
-
+  const visible = filterTickets(state.tickets, filters);
+  const hasFilters = filters.query.trim() !== '' || filters.priority !== 'all';
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {state.tickets.map((ticket) => (
-        <TicketRow key={ticket.id} ticket={ticket} />
-      ))}
-    </Box>
+    <>
+      <QueueControls tickets={state.tickets} filters={filters} onChange={onChange} />
+      {visible.length > 0 ? (
+        <List aria-label="Баг-репорты" disablePadding>
+          {visible.map((ticket) => (
+            <TicketRow key={ticket.id} ticket={ticket} onOpen={() => setSelected(ticket)} />
+          ))}
+        </List>
+      ) : (
+        <Box sx={{ px: 2, py: 5, textAlign: 'center' }}>
+          <Typography role="status" sx={{ fontWeight: 600 }}>
+            {hasFilters ? 'Ничего не найдено' : 'Баг-репортов пока нет'}
+          </Typography>
+          {hasFilters && <Button onClick={() => onChange(initialFilters)}>Сбросить фильтры</Button>}
+        </Box>
+      )}
+      {selected && <TicketDetails ticket={selected} onClose={() => setSelected(null)} />}
+    </>
   );
 }
 
-function TicketRow({ ticket }: { ticket: Ticket }) {
+function TicketRow({ ticket, onOpen }: { ticket: Ticket; onOpen: () => void }) {
   return (
-    <Box
-      component="li"
-      sx={{
-        borderTop: 1,
-        borderColor: 'bugDesk.lineSoft',
-        ...rowPadding,
-        py: 2.25,
-        display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) auto' },
-        justifyItems: { xs: 'start', sm: 'stretch' },
-        alignItems: 'center',
-        gap: { xs: 1, sm: 1.5 },
-      }}
-    >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography component="span" sx={{ color: 'text.secondary', font: '12px/1.5 ui-monospace, monospace' }}>
-          {formatTicketId(ticket.id)}
+    <ListItem className="BugDeskTicket">
+      <Box className="BugDeskTicket-content">
+        <Typography variant="h3" component="h2">
+          <button className="ticket-open" type="button" onClick={onOpen}>{ticket.title}</button>
         </Typography>
-        <Typography variant="h3" sx={{ mt: '3px', overflowWrap: 'anywhere' }}>
-          {ticket.title}
-        </Typography>
-        <Typography variant="body2" sx={{ mt: '2px', overflowWrap: 'anywhere', color: 'text.secondary' }}>
-          {ticket.description}
-        </Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>{ticket.description}</Typography>
       </Box>
+      <Typography className="BugDeskTicket-id" component="span">{formatTicketId(ticket.id)}</Typography>
       <PriorityChip priority={ticket.priority} />
-    </Box>
+    </ListItem>
   );
 }
 
 function PriorityChip({ priority }: { priority: Ticket['priority'] }) {
   const theme = useTheme();
-  const colors = theme.palette.priority[priority];
+  const color = { high: 'error', medium: 'warning', low: 'default' } as const;
   return (
-    <Chip
-      label={
-        <>
-          <Box component="span" sx={visuallyHidden}>
-            Приоритет:{' '}
-          </Box>
-          {colors.label}
-        </>
-      }
-      sx={{ backgroundColor: colors.bg, color: colors.fg }}
-    />
+    <Chip color={color[priority]} label={<>
+      <Box component="span" sx={visuallyHidden}>Приоритет: </Box>
+      {theme.palette.priority[priority].label}
+    </>} />
   );
 }
 
+// Размеры строками: числовая единица в sx означает 100%, а не 1 px.
 const visuallyHidden = {
-  position: 'absolute',
-  // В sx число 1 означает 100%, поэтому размеры заданы строками.
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  border: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
+  position: 'absolute', width: '1px', height: '1px', margin: '-1px', padding: 0,
+  border: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
 } as const;

@@ -15,9 +15,9 @@ export async function captureEvidence(page: Page, name: string) {
 /** Локаторы страницы по ролям и подписям — без привязки к CSS-классам MUI. */
 export function bugDesk(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Новый баг-репорт' });
-  const queue = page.getByRole('region', { name: 'Баг-репорты' });
+  const queue = page.getByRole('region', { name: 'Очередь багов' });
   return {
-    openButton: page.getByRole('button', { name: '+ Создать баг-репорт' }),
+    openButton: page.getByRole('button', { name: 'Создать баг-репорт', exact: true }),
     dialog,
     title: dialog.getByLabel('Название'),
     description: dialog.getByLabel('Описание'),

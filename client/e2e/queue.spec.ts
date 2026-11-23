@@ -32,13 +32,14 @@ test('показывает загрузку, затем очередь в пор
   await expect(ui.rows.nth(1)).toContainText('Низкий');
 });
 
-test('пустая очередь показывает подсказку', async ({ page }) => {
+test('пустая очередь показывает состояние и доступное создание', async ({ page }) => {
   await mockTicketsApi(page, { get: [ok(ticketsBody([]))] });
   const ui = bugDesk(page);
   await page.goto('/');
 
   await expect(ui.queue.getByText('Баг-репортов пока нет')).toBeVisible();
-  await expect(ui.queue.getByText('Создайте первый баг-репорт, чтобы он появился в очереди.')).toBeVisible();
+  await expect(ui.openButton).toBeVisible();
+  await expect(ui.openButton).toBeEnabled();
   await expect(ui.rows).toHaveCount(0);
 });
 

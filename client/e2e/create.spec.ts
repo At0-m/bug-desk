@@ -16,6 +16,10 @@ test('пользователь создаёт баг-репорт и видит 
   const ui = bugDesk(page);
   await page.goto('/');
   await expect(ui.rows).toHaveCount(2);
+  const query = page.getByRole('textbox', { name: 'Найти баг-репорт' });
+  await query.fill('bug-101');
+  await page.getByRole('button', { name: /^Средний/ }).click();
+  await expect(ui.rows).toHaveCount(1);
 
   await ui.openButton.click();
   // Пробелы по краям: клиент отправляет обрезанные значения, как ожидает API.
@@ -25,13 +29,16 @@ test('пользователь создаёт баг-репорт и видит 
   await ui.submit.click();
 
   await expect(ui.dialog).toBeHidden();
+  await expect(ui.openButton).toBeFocused();
   await expect(ui.successStatus).toHaveText('Баг-репорт BUG-103 создан и добавлен в очередь.');
   await expect(ui.rows).toHaveCount(3);
   await expect(ui.rows.first()).toContainText('BUG-103');
   await expect(ui.rows.first()).toContainText('Фильтр сбрасывается после обновления');
   await expect(ui.rows.first()).toContainText('Высокий');
   await expect(ui.rows.nth(1)).toContainText('BUG-102');
-  await expect(ui.queue.getByText('3', { exact: true })).toBeVisible();
+  await expect(ui.queue.getByLabel('Всего баг-репортов: 3')).toHaveText('3');
+  await expect(query).toHaveValue('');
+  await expect(page.getByRole('button', { name: /^Все/ })).toHaveAttribute('aria-pressed', 'true');
 
   expect(calls.posts).toEqual([
     {
@@ -78,6 +85,7 @@ test('повторные действия во время POST не отправ
 
   response.release();
   await expect(ui.dialog).toBeHidden();
+  await expect(ui.openButton).toBeFocused();
   await expect(ui.successStatus).toContainText('BUG-1');
   await expect(ui.rows).toHaveCount(1);
   await expect(ui.rows.first()).toContainText('Двойной клик по кнопке');
