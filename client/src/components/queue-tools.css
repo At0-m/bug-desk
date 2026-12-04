@@ -1,0 +1,13 @@
+.queue-tools { margin-bottom: 16px; }
+.queue-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 44px; border: 1px solid #adadaa; border-radius: 8px; color: #5c5c59; }
+.queue-search:focus-within { outline: 2px solid #0072b3; outline-offset: -1px; }
+.queue-search input { flex: 1; width: 0; min-width: 0; padding: 0; height: 100%; border: 0; outline: none; color: #000; background: transparent; font: inherit; }
+.queue-search input:focus-visible { outline: none; }
+.queue-search button { border: 0; background: transparent; color: inherit; font-size: 22px; width: 36px; height: 36px; cursor: pointer; }
+.priority-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.priority-grid button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border: 2px solid transparent; border-radius: 8px; padding: 8px 14px; font: 600 14px/1.4 system-ui,sans-serif; cursor: pointer; }
+.priority-grid button[aria-pressed="true"] { border-color: currentColor; }
+.priority-grid strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ticket-open { text-align: left; font: inherit; color: inherit; letter-spacing: inherit; overflow-wrap: anywhere; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.ticket-open:hover, .ticket-open:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width:559.95px) { .priority-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
